@@ -1,14 +1,13 @@
 {
-  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
   "cleanUrls": true,
-  "trailingSlash": false,
   "headers": [
     {
       "source": "/assets/(.*)",
       "headers": [
         {
           "key": "Cache-Control",
-          "value": "public, max-age=31536000, immutable"
+          "value": "public, max-age=86400, stale-while-revalidate=604800"
         }
       ]
     },
@@ -24,27 +23,10 @@
           "value": "strict-origin-when-cross-origin"
         },
         {
-          "key": "X-Frame-Options",
-          "value": "SAMEORIGIN"
+          "key": "Permissions-Policy",
+          "value": "camera=(), microphone=(), geolocation=()"
         }
       ]
-    }
-  ],
-  "redirects": [
-    {
-      "source": "/:legacyShop(shop[.]html)",
-      "destination": "/shop",
-      "statusCode": 301
-    },
-    {
-      "source": "/blog/cbg-gummies-womens-health-menstrual-cycle",
-      "destination": "/blog/cbg-basics",
-      "permanent": true
-    },
-    {
-      "source": "/blog/cbg-gummies-womens-health-menstrual-cycle.html",
-      "destination": "/blog/cbg-basics",
-      "permanent": true
     }
   ]
 }

@@ -2,9 +2,13 @@
 (function(){
   'use strict';
   const ID='G-E1J2EMLYTV', KEY='ua-analytics-consent-v1';
-  const pages=['/','/visit','/blog','/wellness-apothecary-lincoln-park','/exotic-snacks-lincoln-park','/blog/thca-vs-thc','/blog/gummies-types-evidence','/blog/adaptogens-functional-mushrooms','/blog/kratom-evidence-risks'];
+  const pages=['/','/visit','/smoke-shop-lincoln-park','/blog','/wellness-apothecary-lincoln-park','/exotic-snacks-lincoln-park','/blog/thca-vs-thc','/blog/gummies-types-evidence','/blog/adaptogens-functional-mushrooms','/blog/kratom-evidence-risks','/blog/l-theanine-calm-focus','/blog/cbg-basics'];
   const path=location.pathname.replace(/\.html$/,'').replace(/\/$/,'')||'/';
   if(!pages.includes(path))return;
+  // Only the published Business Profile campaign can pass through. Never forward arbitrary query values.
+  const params=new URLSearchParams(location.search);
+  const gbp=path==='/' && params.get('utm_source')==='google' && params.get('utm_medium')==='organic' && params.get('utm_campaign')==='gbp_lincoln_park';
+  const publicLocation=location.origin+path+(gbp?'?utm_source=google&utm_medium=organic&utm_campaign=gbp_lincoln_park':'');
   const blocked=()=>navigator.globalPrivacyControl||navigator.doNotTrack==='1';
   const read=()=>{try{return localStorage.getItem(KEY)}catch{return null}};
   let consent=read(),loaded=false;
@@ -20,7 +24,7 @@
   const contentAvailable=()=>document.visibilityState==='visible'&&!document.querySelector('.gate');
   const destination=href=>{try{const u=new URL(href,location.origin+path);if(u.protocol==='tel:')return u.pathname.replace(/[^0-9]/g,'')==='13123754448'?'phone':'external_phone';if(u.protocol==='mailto:')return 'email';if(!/^https?:$/.test(u.protocol))return 'other';if(u.origin===location.origin){const p=u.pathname.replace(/\.html$/,'').replace(/\/$/,'')||'/';return pages.includes(p)?p:'internal_other'}if(/(^|\.)google\.[a-z.]+$/.test(u.hostname)&&(/maps/.test(u.pathname)||u.hostname.startsWith('maps.')))return /\/reviews(?:\/|$)/.test(u.pathname)?'reviews':'directions';if(/(^|\.)(instagram.com|tiktok.com|facebook.com)$/.test(u.hostname))return 'social';return 'outbound'}catch{return 'other'}};
   const debug=location.search==='?ua_debug=1';
-  function send(name,fields){if(permitted()&&loaded)window.gtag('event',name,Object.assign({page_location:location.origin+path,page_title:'Urban Alchemist '+(path==='/'?'home':path.slice(1)),page_referrer:'',send_to:ID},debug?{debug_mode:true}:{},fields));}
+  function send(name,fields){if(permitted()&&loaded)window.gtag('event',name,Object.assign({page_location:publicLocation,page_title:'Urban Alchemist '+(path==='/'?'home':path.slice(1)),page_referrer:'',send_to:ID},debug?{debug_mode:true}:{},fields));}
   function start(){
     if(!permitted())return;if(loaded){window.gtag('consent','update',{analytics_storage:'granted',ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'});observeContent();return;}
     loaded=true;window.dataLayer=window.dataLayer||[];
@@ -28,7 +32,7 @@
     window.gtag('consent','default',{analytics_storage:'denied',ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'});
     window.gtag('consent','update',{analytics_storage:'granted',ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'});
     window.gtag('js',new Date());
-    window.gtag('config',ID,Object.assign({send_page_view:false,allow_google_signals:false,allow_ad_personalization_signals:false,page_location:location.origin+path,page_referrer:'',cookie_expires:60*60*24*90},debug?{debug_mode:true}:{}));
+    window.gtag('config',ID,Object.assign({send_page_view:false,allow_google_signals:false,allow_ad_personalization_signals:false,page_location:publicLocation,page_referrer:'',cookie_expires:60*60*24*90},debug?{debug_mode:true}:{}));
     const script=document.createElement('script');script.async=true;script.src='https://www.googletagmanager.com/gtag/js?id='+ID;document.head.append(script);
     send('page_view',{page:path});
     observeContent();
@@ -73,7 +77,8 @@
     if(!permitted())return;const target=e.target.closest?.('a,button,summary');
     if(!target||target.closest(privateArea))return;
     const area=target.closest('section,article,header,footer,nav,main');const href=target.getAttribute('href');
-    const dest=href?destination(href):'none';
+    const mapPurpose=target.getAttribute('data-map-purpose');
+    const dest=mapPurpose==='reviews'?'reviews':mapPurpose==='hours'?'hours':href?destination(href):'none';
     const event=href&&!href.startsWith('#')&&(dest==='/blog'||dest.startsWith('/blog/'))?'journal_click':['phone','email','directions','reviews'].includes(dest)?'store_contact':'site_interaction';
     send(event,{page:path,section:sectionName(area),element:safe(target.getAttribute('data-track-id')),type:target.tagName==='A'?'link':target.tagName==='SUMMARY'?'disclosure':'control',destination:dest});
   },{capture:true});
